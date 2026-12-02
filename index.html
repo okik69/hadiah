@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fff0f5" />
+  <title>Happy Birthday, Dinda! ❤️🎂</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Hidden Audio Elements -->
+  <audio id="audio-prank" src="assets/lagu1.mp3" preload="auto" loop></audio>
+  <audio id="audio-romantic" src="assets/lagu2.mp3" preload="auto" loop></audio>
+
+  <!-- Floating Audio Control Pill (Visible when music is active) -->
+  <div id="audio-control-bar" class="audio-pill hidden" role="region" aria-label="Kontrol Musik">
+    <button type="button" id="btn-audio-toggle" class="audio-btn" aria-label="Play atau Pause Musik">
+      <span id="icon-play-pause" aria-hidden="true">⏸</span>
+    </button>
+    <span id="audio-label" class="audio-track-name">Music Playing</span>
+    <button type="button" id="btn-audio-mute" class="audio-btn" aria-label="Mute atau Unmute Musik">
+      <span id="icon-mute" aria-hidden="true">🔊</span>
+    </button>
+  </div>
+
+  <!-- Ambient Background Particles Container -->
+  <div id="ambient-layer" class="ambient-layer" aria-hidden="true"></div>
+
+  <main id="app" class="app-shell">
+    <!-- =========================================================
+         SCREEN 0: MICROPHONE PERMISSION
+         ========================================================= -->
+    <section id="screen-mic" class="screen active" aria-labelledby="mic-title">
+      <div class="card-glass mic-card">
+        <div class="mic-badge" aria-hidden="true">
+          <div class="mic-pulse-ring"></div>
+          <span class="mic-emoji">🎙️</span>
+        </div>
+
+        <h1 id="mic-title" class="title-display">Before We Start... 🎂</h1>
+        <p class="subtitle-text">
+          This little birthday surprise has something special for you. Allow microphone access to play the candle game!
+        </p>
+
+        <div class="btn-stack">
+          <button type="button" id="btn-allow-mic" class="btn btn-primary">
+            Allow Microphone
+          </button>
+          <button type="button" id="btn-skip-mic" class="btn btn-secondary">
+            Continue Without Microphone
+          </button>
+        </div>
+
+        <p id="mic-status-msg" class="status-note" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 1: NINJA PRANK
+         ========================================================= -->
+    <section id="screen-ninja" class="screen theme-ninja" aria-labelledby="ninja-headline" hidden>
+      <!-- Party Streamers & Confetti (Pure CSS) -->
+      <div class="party-garland" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="ninja-stage">
+        <div class="prank-tag">🚨 BREAKING BIRTHDAY ALERT 🚨</div>
+
+        <div class="prank-showcase">
+          <!-- Dinda's Photo Frame -->
+          <div class="wanted-polaroid">
+            <div class="polaroid-pin" aria-hidden="true"></div>
+            <div class="polaroid-frame">
+              <img
+                id="ninja-photo"
+                src="assets/foto1.jpg"
+                alt="Foto Dinda"
+                data-fallback-label="Dinda's Birthday Photo"
+              />
+            </div>
+            <span class="polaroid-stamp">VIP BIRTHDAY GIRL</span>
+          </div>
+
+          <!-- Pure CSS / Inline SVG Dancing Ninja -->
+          <div class="ninja-actor" aria-label="Karakter ninja sedang menari merayakan ulang tahun">
+            <div class="music-notes" aria-hidden="true">
+              <span>♪</span>
+              <span>♫</span>
+              <span>★</span>
+            </div>
+            <div class="ninja-body-wrap">
+              <!-- Party Hat -->
+              <div class="ninja-party-hat" aria-hidden="true">
+                <div class="hat-pom"></div>
+              </div>
+              <!-- Headband Tails -->
+              <div class="ninja-band-tail tail-left" aria-hidden="true"></div>
+              <div class="ninja-band-tail tail-right" aria-hidden="true"></div>
+              <!-- Head -->
+              <div class="ninja-head">
+                <div class="ninja-headband"></div>
+                <div class="ninja-face-slit">
+                  <span class="ninja-eye left"></span>
+                  <span class="ninja-eye right"></span>
+                  <span class="ninja-blush left"></span>
+                  <span class="ninja-blush right"></span>
+                </div>
+              </div>
+              <!-- Torso & Dancing Limbs -->
+              <div class="ninja-torso">
+                <div class="ninja-belt"></div>
+                <div class="ninja-arm left"></div>
+                <div class="ninja-arm right">
+                  <span class="party-blower" aria-hidden="true">🎉</span>
+                </div>
+              </div>
+              <div class="ninja-legs">
+                <div class="ninja-leg left"></div>
+                <div class="ninja-leg right"></div>
+              </div>
+            </div>
+            <div class="ninja-shadow" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <h2 id="ninja-headline" class="ninja-quote">
+          “Ninjas can't catch you if it's their birthday!”
+        </h2>
+
+        <button type="button" id="btn-next-surprise" class="btn btn-party">
+          Next Surprise →
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 2: BLOW THE CANDLES GAME
+         ========================================================= -->
+    <section id="screen-candles" class="screen theme-candles" aria-labelledby="candle-title" hidden>
+      <div class="candle-header">
+        <div class="timer-pill" aria-live="polite">
+          <span>⏳ Auto-wish in:</span>
+          <strong id="countdown-timer">30s</strong>
+        </div>
+        <h2 id="candle-title" class="title-candle">Make a Wish, Dinda! 🎂</h2>
+        <p class="subtitle-candle">
+          Close your eyes, make a wish, and blow the candles!
+        </p>
+      </div>
+
+      <!-- Pure CSS White Birthday Cake + 6 Animated Candles -->
+      <div class="cake-scene" role="img" aria-label="Kue ulang tahun putih dengan enam lilin menyala">
+        <div class="cake-glow" aria-hidden="true"></div>
+
+        <div class="cake-wrapper">
+          <!-- Six Candles -->
+          <div id="candles-row" class="candles-row">
+            <div class="candle" data-index="0">
+              <div class="flame-box">
+                <span class="flame-halo"></span>
+                <span class="flame-outer"></span>
+                <span class="flame-inner"></span>
+              </div>
+              <div class="smoke-puff"></div>
+              <div class="wick"></div>
+              <div class="candle-stick"></div>
+            </div>
+
+            <div class="candle" data-index="1">
+              <div class="flame-box">
+                <span class="flame-halo"></span>
+                <span class="flame-outer"></span>
+                <span class="flame-inner"></span>
+              </div>
+              <div class="smoke-puff"></div>
+              <div class="wick"></div>
+              <div class="candle-stick"></div>
+            </div>
+
+            <div class="candle" data-index="2">
+              <div class="flame-box">
+                <span class="flame-halo"></span>
+                <span class="flame-outer"></span>
+                <span class="flame-inner"></span>
+              </div>
+              <div class="smoke-puff"></div>
+              <div class="wick"></div>
+              <div class="candle-stick"></div>
+            </div>
+
+            <div class="candle" data-index="3">
+              <div class="flame-box">
+                <span class="flame-halo"></span>
+                <span class="flame-outer"></span>
+                <span class="flame-inner"></span>
+              </div>
+              <div class="smoke-puff"></div>
+              <div class="wick"></div>
+              <div class="candle-stick"></div>
+            </div>
+
+            <div class="candle" data-index="4">
+              <div class="flame-box">
+                <span class="flame-halo"></span>
+                <span class="flame-outer"></span>
+                <span class="flame-inner"></span>
+              </div>
+              <div class="smoke-puff"></div>
+              <div class="wick"></div>
+              <div class="candle-stick"></div>
+            </div>
+
+            <div class="candle" data-index="5">
+              <div class="flame-box">
+                <span class="flame-halo"></span>
+                <span class="flame-outer"></span>
+                <span class="flame-inner"></span>
+              </div>
+              <div class="smoke-puff"></div>
+              <div class="wick"></div>
+              <div class="candle-stick"></div>
+            </div>
+          </div>
+
+          <!-- White Cream Cake Tiers -->
+          <div class="cake-top-tier">
+            <div class="frosting-drips">
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="cake-berries">
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div class="cake-bottom-tier">
+            <div class="frosting-drips wide">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="cake-ribbon"></div>
+          </div>
+
+          <div class="cake-plate"></div>
+        </div>
+      </div>
+
+      <!-- Real-Time Microphone Breath Feedback -->
+      <div class="blow-panel">
+        <p id="candles-remaining" class="candles-status" aria-live="polite">
+          6 candles glowing ✨
+        </p>
+
+        <div id="mic-meter-container" class="mic-meter-box">
+          <div class="meter-track" aria-hidden="true">
+            <div id="mic-meter-fill" class="meter-fill"></div>
+          </div>
+          <p id="mic-hint-text" class="mic-hint">
+            Blow gently toward your phone microphone 💨
+          </p>
+          <div id="sensitivity-control" class="sensitivity-row">
+            <label for="mic-sensitivity">Mic Sensitivity:</label>
+            <input type="range" id="mic-sensitivity" min="1" max="5" value="3" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Brief Wish Celebration Overlay -->
+      <div id="celebration-overlay" class="celebration-toast hidden" aria-live="polite">
+        <span>✨ Wish Made! Opening your letter... ✨</span>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 3: ROMANTIC BIRTHDAY GREETING
+         ========================================================= -->
+    <section id="screen-greeting" class="screen theme-romantic" aria-labelledby="greeting-title" hidden>
+      <!-- Pure CSS Floral & Heart Corner Ornaments -->
+      <div class="floral-corner top-left" aria-hidden="true">
+        <span class="petal p1"></span><span class="petal p2"></span><span class="petal p3"></span><span class="petal p4"></span><span class="flower-core"></span>
+      </div>
+      <div class="floral-corner bottom-right" aria-hidden="true">
+        <span class="petal p1"></span><span class="petal p2"></span><span class="petal p3"></span><span class="petal p4"></span><span class="flower-core"></span>
+      </div>
+
+      <article id="greeting-card" class="letter-card">
+        <div class="letter-header">
+          <div class="css-heart-emblem" aria-hidden="true"></div>
+          <p class="recipient-fullname">Dinda Syafaatul Hikmah</p>
+          <h2 id="greeting-title" class="romantic-title">Happy Birthday, Dinda! ❤️</h2>
+        </div>
+
+        <div class="letter-body">
+          <p class="fade-line" style="--delay: 0.2s">
+            Selamat ulang tahun, <strong>Dinda Syafaatul Hikmah</strong>. ❤️
+          </p>
+          <p class="fade-line" style="--delay: 0.6s">
+            Semoga setiap langkahmu selalu dipenuhi kebahagiaan, kesehatan, dan hal-hal indah. Semoga semua harapan dan impian yang kamu simpan bisa menjadi nyata satu per satu.
+          </p>
+          <p class="fade-line" style="--delay: 1.0s">
+            Terima kasih sudah hadir dan menjadi bagian dari hidupku. Semoga hari ini menjadi salah satu hari paling istimewa untukmu.
+          </p>
+          <p class="fade-line highlight-closing" style="--delay: 1.4s">
+            Keep smiling, keep shining, and always be happy, Dinda.
+          </p>
+        </div>
+
+        <div class="letter-footer fade-line" style="--delay: 1.8s">
+          <button type="button" id="btn-to-slideshow" class="btn btn-romantic">
+            Our Little Memories →
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 4: SIX PHOTO SLIDESHOW
+         ========================================================= -->
+    <section id="screen-slideshow" class="screen theme-romantic" aria-labelledby="slideshow-heading" hidden>
+      <div class="slideshow-wrapper">
+        <header class="slideshow-header">
+          <span class="mini-tag">FOR DINDA ❤️</span>
+          <h2 id="slideshow-heading" class="slideshow-title">Moments With You</h2>
+        </header>
+
+        <!-- Creative Romantic Photo Frame -->
+        <div id="slide-stage" class="photo-frame-card">
+          <div class="frame-ornament heart-top" aria-hidden="true">♥</div>
+          <div class="frame-ornament flower-badge" aria-hidden="true">❀</div>
+
+          <div class="photo-viewport">
+            <div id="slide-bg-blur" class="photo-blur-backdrop" aria-hidden="true"></div>
+            <img
+              id="slide-image"
+              class="slide-photo"
+              src="assets/foto1.jpg"
+              alt="Kenangan romantis 1 bersama Dinda"
+              data-fallback-label="Memory 1 • Dinda"
+            />
+          </div>
+
+          <div class="caption-box">
+            <p id="slide-caption" class="slide-caption-text">
+              "One of my favorite moments."
+            </p>
+            <span id="slide-counter" class="slide-counter">1 / 6</span>
+          </div>
+
+          <!-- 4-second Autoplay Progress Bar -->
+          <div class="slide-progress-track" aria-hidden="true">
+            <div id="slide-progress-fill" class="slide-progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Manual Controls & Position Dots -->
+        <div class="slideshow-controls">
+          <button type="button" id="btn-prev-slide" class="nav-circle-btn" aria-label="Foto sebelumnya">
+            ‹
+          </button>
+
+          <div id="slide-dots" class="slide-dots" role="tablist" aria-label="Pilih foto kenangan">
+            <button type="button" class="dot active" data-slide="0" aria-label="Foto 1" aria-selected="true"></button>
+            <button type="button" class="dot" data-slide="1" aria-label="Foto 2" aria-selected="false"></button>
+            <button type="button" class="dot" data-slide="2" aria-label="Foto 3" aria-selected="false"></button>
+            <button type="button" class="dot" data-slide="3" aria-label="Foto 4" aria-selected="false"></button>
+            <button type="button" class="dot" data-slide="4" aria-label="Foto 5" aria-selected="false"></button>
+            <button type="button" class="dot" data-slide="5" aria-label="Foto 6" aria-selected="false"></button>
+          </div>
+
+          <button type="button" id="btn-next-slide" class="nav-circle-btn" aria-label="Foto berikutnya">
+            ›
+          </button>
+        </div>
+
+        <button type="button" id="btn-to-closing" class="btn btn-romantic btn-compact hidden">
+          Final Note ❤️
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 5: FINAL CLOSING
+         ========================================================= -->
+    <section id="screen-closing" class="screen theme-romantic" aria-labelledby="closing-main" hidden>
+      <div class="closing-card">
+        <div class="beating-heart-wrap" aria-hidden="true">
+          <div class="css-heart-emblem large"></div>
+        </div>
+
+        <h2 id="closing-main" class="closing-signature">
+          With love, your boyfriend ❤️
+        </h2>
+        <p class="closing-wish">Happy Birthday, Dinda!</p>
+
+        <div class="closing-divider" aria-hidden="true">
+          <span>❀</span><span>♥</span><span>❀</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
