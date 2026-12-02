@@ -6,7 +6,7 @@
      ======================================================================== */
   const SLIDES = [
     {
-      src: "assets/foto1.jpg",
+      src: "foto1.jpg",
       caption: "One of my favorite moments with you.",
       alt: "Kenangan pertama bersama Dinda"
     },
