@@ -1105,7 +1105,7 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
     closing: $('#page-closing')
   };
   const fx = $('#fx');
-  const state = { mic: null };
+  const state = { mic: null, micAllowed: false };
 
   /* ------------------------------------------------------------------
      Decorations built with CSS (generated once)
@@ -1389,22 +1389,32 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
     return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
   }
 
-  /** Must be called straight from the tap so the AudioContext is allowed to run. */
-  async function requestMic() {
+  /** Gate: only asks for permission, then lets go of the mic at once so phones play music normally. */
+  async function probeMic() {
     if (!micSupported()) return { ok: false, reason: 'unsupported' };
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, reason: err && err.name === 'NotAllowedError' ? 'denied' : 'error' };
+    }
+  }
+
+  /** Candle game: opens the mic only while the candles are being blown. Call it straight from a tap. */
+  function openMic() {
     let ctx;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       ctx = new AC();
       if (ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(() => {});
     } catch (_) {
-      return { ok: false, reason: 'unsupported' };
+      return Promise.resolve(null);
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        // raw signal: noise suppression / AGC would flatten a blow
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-      });
+    return navigator.mediaDevices.getUserMedia({
+      // raw signal: noise suppression / AGC would flatten a blow
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    }).then((stream) => {
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = CONFIG.mic.fftSize;
@@ -1414,12 +1424,11 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
       source.connect(analyser);
       analyser.connect(sink);
       sink.connect(ctx.destination);
-      stream.getAudioTracks().forEach((tr) => { tr.enabled = false; }); // stays silent until the game starts
-      return { ok: true, ctx, stream, source, analyser, sink };
-    } catch (err) {
+      return { ctx, stream, source, analyser, sink };
+    }).catch(() => {
       try { ctx.close(); } catch (_) { /* ignore */ }
-      return { ok: false, reason: err && err.name === 'NotAllowedError' ? 'denied' : 'error' };
-    }
+      return null;
+    });
   }
 
   function closeMic(m) {
@@ -1495,10 +1504,10 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
       btnAllow.disabled = true;                 // "Continue Without Microphone" stays available
       const unlocked = Music.unlock();          // inside the tap on purpose (iOS)
       status.textContent = 'Waiting for your permission…';
-      const res = await requestMic();           // the browser asks the person now
-      if (proceeded) { if (res.ok) closeMic(res); return; }
+      const res = await probeMic();             // the browser asks the person now; the mic is released right away
+      if (proceeded) return;
       if (res.ok) {
-        state.mic = res;
+        state.micAllowed = true;
         status.textContent = 'Microphone ready — let the surprise begin! 🎉';
         goOn(unlocked, 600);
       } else {
@@ -1569,8 +1578,10 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
   function enterGame() {
     const scope = createScope();
     const page = els.game;
-    const mic = state.mic;
     const total = candles.length;
+    const useMic = state.micAllowed && micSupported();
+    const noMicHint = 'Microphone is off — tap the candles to blow them out, or just wait for the magic ✨';
+    let leaving = false;
 
     // fresh state every time the page opens
     game.finished = false;
@@ -1587,12 +1598,13 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
     cdNum.textContent = String(CONFIG.gameSeconds);
     meterBar.style.transform = 'scaleX(0)';
     meter.classList.remove('is-hot');
-    meter.hidden = !mic;
-    sens.hidden = !mic;
+    meter.hidden = true;
+    sens.hidden = true;
     sensRange.value = String(CONFIG.mic.sensitivity);
-    hint.textContent = mic
-      ? 'Take a deep breath and blow towards your microphone 🌬️'
-      : 'Microphone is off — tap the candles to blow them out, or just wait for the magic ✨';
+    hint.textContent = useMic ? 'Take a deep breath and blow towards your microphone 🌬️' : noMicHint;
+
+    // The mic is opened only now (inside the tap on "Next Surprise"), after the prank song has stopped.
+    const micReady = useMic ? openMic() : Promise.resolve(null);
 
     const startedAt = performance.now();
     const deadline = startedAt + CONFIG.gameSeconds * 1000;
@@ -1629,7 +1641,9 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
       clearInterval(detectId);
       clearInterval(clockId);
       setBlowing(false);
-      releaseMic();                                   // closes microphone + audio processing
+      releaseMic();                                   // mic + audio processing off BEFORE the next song
+      meter.hidden = true;
+      sens.hidden = true;
       page.classList.add('is-done');
 
       const remaining = candles.filter((c) => !c.classList.contains('is-out'));
@@ -1663,7 +1677,7 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
       const left = Math.max(0, Math.ceil((deadline - now) / 1000));
       cdNum.textContent = String(left);
       countdown.classList.toggle('is-low', left <= 5);
-      if (mic && !nudged && now - startedAt > 9000 && game.lit === total) {
+      if (state.mic && !nudged && now - startedAt > 9000 && game.lit === total) {
         nudged = true;
         hint.textContent = 'Closer to the mic and a longer, steadier breath 🌬️';
       }
@@ -1671,11 +1685,8 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
     }
     clockId = scope.interval(tickClock, 200);
 
-    // ---- microphone blow detection ----
-    if (mic) {
-      mic.stream.getAudioTracks().forEach((tr) => { tr.enabled = true; });
-      if (mic.ctx.state === 'suspended' && mic.ctx.resume) mic.ctx.resume().catch(() => {});
-
+    // ---- microphone blow detection (starts as soon as the mic is open) ----
+    function startDetection(mic) {
       scope.on(sensRange, 'input', () => { CONFIG.mic.sensitivity = clamp(Number(sensRange.value), 0, 1); });
 
       const analyser = mic.analyser;
@@ -1686,7 +1697,8 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
       const binLowEnd = Math.max(binLow0 + 1, Math.round(500 / binHz));
       const binFlat0 = Math.max(binLowEnd + 1, Math.round(300 / binHz));
       const binEnd = Math.min(freqBuf.length - 1, Math.round(4000 / binHz));
-      let last = performance.now();
+      const detectStart = performance.now();
+      let last = detectStart;
       let floor = 0;       // ambient noise level, learned while it is quiet
 
       const sample = () => {
@@ -1722,7 +1734,7 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
         const f = sample();
         const s = CONFIG.mic.sensitivity;
         const thr = Math.max(lerp(CONFIG.mic.rmsHard, CONFIG.mic.rmsEasy, s), floor * 4);
-        const warm = now - startedAt < CONFIG.mic.warmupMs;
+        const warm = now - detectStart < CONFIG.mic.warmupMs;
 
         const isBlow = !warm
           && f.rms >= thr
@@ -1751,7 +1763,21 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
       detectId = scope.interval(tick, CONFIG.mic.tickMs);
     }
 
+    micReady.then((mic) => {
+      if (!useMic) return;
+      if (!mic) {                                        // could not open the mic: the timer + taps still work
+        if (!game.finished && !leaving) hint.textContent = noMicHint;
+        return;
+      }
+      if (leaving || game.finished) { closeMic(mic); return; }   // candles were already out → close it straight away
+      state.mic = mic;
+      meter.hidden = false;
+      sens.hidden = false;
+      startDetection(mic);
+    });
+
     return () => {
+      leaving = true;
       scope.dispose();
       releaseMic();
       clearConfetti();
@@ -1766,7 +1792,8 @@ body[data-page="closing"] #music { opacity: 1; visibility: visible; pointer-even
     const scope = createScope();
     const page = els.greeting;
     page.classList.remove('skip');
-    scope.timeout(() => Music.start('love'), 500);   // soft fade-in, never together with the prank song
+    releaseMic();                                    // the mic is always closed before the romantic song starts
+    scope.timeout(() => Music.start('love'), 700);   // soft fade-in, never together with the prank song
     scope.on($('#letter'), 'click', () => page.classList.add('skip'));   // tap the card to show everything now
     scope.on($('#btn-to-gallery'), 'click', () => { Music.ensure(); showPage('gallery'); });
     return () => scope.dispose();
